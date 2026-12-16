@@ -1,8 +1,9 @@
-# SmartBox V2 — atualização
-- Substitua index.html, admin.html, app.js, admin.js, data.js e style.css no GitHub. Preserve config.js se já configurado.
-- Se já executou SQL V1, execute atualizacao-v2.sql no SQL Editor. Se banco novo, execute schema.sql em vez da migração.
-- Em Authentication > Users crie usuário administrativo com e-mail e senha, e confirme e-mail. No SQL Editor execute separadamente: insert into public.admins(user_id) select id from auth.users where email='SEU_EMAIL' on conflict do nothing;
-- Configure config.js com mode: 'supabase', Project URL e chave pública publishable/anon. Nunca use senha do banco ou service_role.
-- Acesse admin.html diretamente. O painel exige login Supabase e autorização admins; ao recarregar a página a sessão anterior é encerrada. Desative cadastro público no Supabase se não necessário.
-- Para testar entrega conectada, faça login no painel e abra index.html em outra aba do mesmo navegador. Portal conectado ainda não aceita entregadores públicos sem autenticação. Modo demo local não permite acesso ao painel e não sincroniza com Supabase.
-- Use somente dados fictícios. RG/CPF são selecionáveis, mas somente tipo e últimos quatro caracteres são persistidos. Validação de formato não comprova identidade. Cores aproximadas das marcas. Hardware, câmera e WhatsApp continuam simulados.
+# SmartBox V3 — piloto conectado
+Não aciona hardware. A autorização é um código temporário de uso único emitido pela administração; a confirmação física é manual. Não utilize dados reais sem autorização do condomínio e responsáveis.
+1. No Supabase existente, execute atualizacao-v3.sql (pressupõe V2 instalada). Projeto novo: schema.sql, depois atualizacao-v3.sql. Preserve seus dados e administradores.
+2. Substitua os arquivos HTML, JS (exceto config.js) e CSS no GitHub. Não publique secrets. A pasta supabase contém código de servidor, não precisa ir ao Pages.
+3. No painel, cadastre unidades e marque consentimento apenas quando obtido. Gere código de autorização e forneça ao entregador. Após registro simulado, abra Histórico e confirme a entrega física; só então será enviado o WhatsApp. Use dados de teste inicialmente.
+4. Com um responsável autorizado pelo condomínio, configure WhatsApp Cloud API no Meta for Developers, número comercial e modelo utility smartbox_entrega pt_BR: 'Sua encomenda chegou! Empresa: {{1}}. Bloco: {{2}}. Casa: {{3}}. Quantidade: {{4}}. Consulte a administração para retirada.' Aguarde aprovação. Configure destinatários de teste conforme Meta.
+5. Supabase > Edge Functions: implante notify-delivery com o código index.ts fornecido. Configure secrets WA_TOKEN, WA_PHONE_ID, WA_GRAPH_VERSION (versão ativa da API Meta, incluindo v). SUPABASE_URL, SUPABASE_ANON_KEY e SUPABASE_SERVICE_ROLE_KEY são variáveis de servidor padrão. Nunca copie tokens para config.js. A função exige usuário autenticado e autorizado em admins.
+6. Teste com dois números autorizados. accepted significa aceito pela API, não entregue/lido. partial/failed/processing exigem conferência manual; não há reenvio automático nem webhook de confirmação.
+7. Antes de produção: testes completos, revisão de privacidade e segurança, integração física por profissional, confirmação por sensor e câmera, monitoramento e política de retenção. Não há integração física nem envio automático sem confirmação administrativa nesta versão.
