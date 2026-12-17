@@ -1,0 +1,55 @@
+import {companies,db,esc,connected} from './data.js';
+(function portal(){
+ const $=id=>document.getElementById(id);
+ const fresh=()=>({courier:"",doc:"",docType:"CPF",company:"",block:0,house:"",quantity:1});
+ let step=0,busy=false,st=fresh();
+ const steps=["Identificação","Transportadora","Destino","Pacotes e chave"];
+ const marks=["S","ML","M","C","A","•••"];
+ function render(focus=false){
+  $("progress").innerHTML=step<=3?`<div class="step-top"><span>${steps[step]}</span><span>Etapa ${step+1} de 4</span></div><div class="progress" aria-label="Etapa ${step+1} de 4">${steps.map((_,i)=>`<span class="${i===step?"active":i<step?"done":""}"></span>`).join("")}</div>`:"";
+  let h="";
+  if(step===0)h=`<h1>Olá, entregador!</h1><p>Identifique-se para registrar a encomenda.</p><form id="form"><label class="field">Seu nome<input name="courier" autocomplete="name" placeholder="Nome do entregador" required minlength="2" maxlength="100" value="${esc(st.courier)}"></label><label class="field">Tipo de documento<select name="docType"><option value="CPF" ${st.docType==="CPF"?"selected":""}>CPF</option><option value="RG" ${st.docType==="RG"?"selected":""}>RG</option></select></label><label class="field">Últimos 4 caracteres<input name="doc" required minlength="4" maxlength="4" autocomplete="off" ${st.docType==="CPF"?'inputmode="numeric"':''} placeholder="Ex.: 1234" value="${esc(st.doc)}"><span class="help">Não informe o número completo do documento.</span></label><button class="primary" type="submit">Continuar</button></form>`;
+  if(step===1)h=`<h1>Qual é a transportadora?</h1><p>Escolha a empresa responsável pela entrega.</p><div class="choices">${companies.map((c,i)=>`<button type="button" class="company brand-${i}" data-company="${i}"><span aria-hidden="true" class="company-mark">${marks[i]||"•"}</span><span>${esc(c)}</span></button>`).join("")}</div>`;
+  if(step===2)h=`<h1>Destino da entrega</h1><p>Selecione o bloco e informe o número da casa.</p><h2>Bloco</h2><div class="blocks">${Array.from({length:8},(_,i)=>`<button type="button" class="block ${st.block===i+1?"selected":""}" aria-pressed="${st.block===i+1}" data-block="${i+1}">Bloco ${i+1}</button>`).join("")}</div><form id="form"><label class="field">Número da casa<input name="house" required maxlength="20" autocapitalize="characters" autocomplete="off" placeholder="Ex.: 12" value="${esc(st.house)}"></label><button class="primary" type="submit">Confirmar destino</button></form>`;
+  if(step===3)h=`<h1>Confirme a entrega</h1><p>Confira o destino e solicite a chave de entrega ao morador.</p><div class="summary"><dl><div><dt>Destino</dt><dd>Bloco ${st.block} · Casa ${esc(st.house)}</dd></div><div><dt>Transportadora</dt><dd>${esc(st.company)}</dd></div><div class="wide-detail"><dt>Entregador</dt><dd>${esc(st.courier)} · ${esc(st.docType)} ••••${esc(st.doc)}</dd></div></dl></div><div class="counter-wrap"><span>Quantidade de pacotes</span><div class="counter"><button type="button" id="minus" aria-label="Diminuir quantidade" ${st.quantity===1?"disabled":""}>−</button><output id="quantity" aria-live="polite">${st.quantity}</output><button type="button" id="plus" aria-label="Aumentar quantidade" ${st.quantity===50?"disabled":""}>+</button></div></div><form id="registerForm"><label class="field">Chave de entrega<input id="code" name="code" type="password" required autocomplete="off" maxlength="64" placeholder="Digite a chave do morador"><span class="help">A chave é validada pelo servidor.</span></label><button id="register" class="primary" type="submit">Registrar ${st.quantity} pacote(s)</button></form>`;
+  if(step===5)h=`<div class="result-mark" aria-hidden="true">✓</div><h1>Registro de entrega recebido!</h1><div class="receipt"><strong>Bloco ${st.block} · Casa ${esc(st.house)}</strong>${st.quantity} pacote(s) · ${esc(st.company)}<p>Aguardando confirmação física pela administração.</p></div><p>O registro foi enviado. A fechadura ainda não é acionada pelo portal.</p><div class="actions"><button class="primary" id="again">Nova entrega</button><button class="secondary" id="finish">Finalizar atendimento</button></div>`;
+  if(step===6)h=`<div class="result-mark" aria-hidden="true">✓</div><h1>Atendimento finalizado</h1><p>Obrigado pela entrega.</p><button class="primary" id="restart">Novo atendimento</button>`;
+  $("screen").innerHTML=h+(step>0&&step<4?'<button type="button" class="back" id="back">‹ Voltar</button>':"")+'<p id="error" class="error" role="alert"></p>';
+  if(focus){const heading=$("screen").querySelector("h1");heading?.setAttribute("tabindex","-1");heading?.focus({preventScroll:true});}
+  const click=(id,fn)=>{if($(id))$(id).onclick=fn};
+  if($("form"))$("form").onsubmit=e=>{
+   e.preventDefault();const f=new FormData(e.target);
+   if(step===0){st.courier=f.get("courier").trim();st.docType=f.get("docType");const raw=f.get("doc").replace(/[.\-\s]/g,"").toUpperCase();st.doc=raw;if(st.docType==="CPF"?!/^\d{4}$/.test(raw):!/^\d{3}[0-9X]$/.test(raw))return error("Informe apenas os quatro últimos caracteres do documento.");if(st.courier.length<2)return error("Informe um nome válido.");}
+   else{st.house=f.get("house").trim();if(!st.block||!st.house)return error("Escolha o bloco e informe a casa.");}
+   step++;render(true);
+  };
+  const docType=$("form")?.elements?.docType;if(docType)docType.onchange=()=>{const doc=$("form").elements.doc;if(docType.value==="CPF")doc.setAttribute("inputmode","numeric");else doc.removeAttribute("inputmode")};
+  document.querySelectorAll("[data-company]").forEach(b=>b.onclick=()=>{st.company=companies[+b.dataset.company];step=2;render(true)});
+  document.querySelectorAll("[data-block]").forEach(b=>b.onclick=()=>{st.block=+b.dataset.block;document.querySelectorAll("[data-block]").forEach(x=>{x.classList.toggle("selected",x===b);x.setAttribute("aria-pressed",String(x===b))})});
+  function adjust(n){st.quantity=Math.max(1,Math.min(50,st.quantity+n));$("quantity").textContent=st.quantity;$("minus").disabled=st.quantity===1;$("plus").disabled=st.quantity===50;$("register").textContent=`Registrar ${st.quantity} pacote(s)`;}
+  click("minus",()=>adjust(-1));click("plus",()=>adjust(1));
+  if($("registerForm"))$("registerForm").onsubmit=async e=>{
+   e.preventDefault();
+   if(busy)return;
+   if(!connected)return error("Sistema indisponível. Contate a administração.");
+   const key=$("code").value;
+   if(!/^[!-~]{1,64}$/.test(key))return error("Informe a chave de entrega fornecida pelo morador.");
+   if(!st.submission)st.submission=crypto.randomUUID();
+   busy=true;
+   $("screen").querySelectorAll("button,input").forEach(el=>el.disabled=true);
+   $("register").textContent="Registrando…";
+   try{
+    const response=await (await db()).rpc("smartbox_register_delivery",{p_key:key,p_submission:st.submission,p_name:st.courier,p_doc:st.doc,p_doc_type:st.docType,p_company:st.company,p_block:st.block,p_house:st.house,p_quantity:st.quantity});
+    if(response.error)throw Error("Não foi possível confirmar o registro. Tente novamente com os mesmos dados.");
+    if(!response.data?.ok)throw Error(response.data?.message||"Registro não confirmado.");
+    delete st.submission;step=5;render(true);
+   }catch(e){render();error(e.message)}finally{busy=false}
+  };
+  click("again",()=>{st={...st,submission:undefined,block:0,house:"",quantity:1};step=1;render(true)});
+  click("finish",()=>{step=6;render(true)});
+  click("restart",()=>{st=fresh();step=0;render(true)});
+  click("back",()=>{if(step===2&&$("form"))st.house=$("form").elements.house.value;step--;render(true)});
+ }
+ function error(s){$("error").textContent=s;}
+ render();
+})();
