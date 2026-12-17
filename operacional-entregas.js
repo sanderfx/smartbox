@@ -11,7 +11,7 @@ const click=(id,fn)=>{if($(id))$(id).onclick=fn};if($('form'))$('form').onsubmit
  if(busy)return;
  if(!connected)return error('Sistema indisponível. Contate a administração.');
  const key=$('code').value;
- if(!/^[!-~]{12,64}$/.test(key))return error('Informe a chave de entrega fornecida pelo morador.');
+ if(!/^[!-~]{1,64}$/.test(key))return error('Informe a chave de entrega fornecida pelo morador.');
  if(!st.submission)st.submission=crypto.randomUUID();
  busy=true;
  $('screen').querySelectorAll('button,input').forEach(el=>el.disabled=true);
