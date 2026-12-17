@@ -1,6 +1,21 @@
 import {companies,db,esc,connected} from './data.js';
 (function portal(){
  const $=id=>document.getElementById(id);
+ let updatingHours=false;
+ async function loadHours(){
+  const label=$("deliveryHours");if(!label||updatingHours)return;
+  updatingHours=true;
+  try{
+   if(!connected)throw Error("Offline");
+   const r=await (await db()).from("delivery_hours").select("opens_at,closes_at").eq("singleton",true).single();
+   if(r.error||!r.data)throw Error("Horário indisponível");
+   const format=t=>t.slice(0,5).replace(":","h");
+   label.textContent=format(r.data.opens_at)+" — "+format(r.data.closes_at);
+  }catch{label.textContent="Horário indisponível";}
+  finally{updatingHours=false;}
+ }
+ loadHours();setInterval(loadHours,60000);
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)loadHours()});
  const fresh=()=>({courier:"",doc:"",docType:"CPF",company:"",block:0,house:"",quantity:1});
  let step=0,busy=false,st=fresh();
  const steps=["Identificação","Transportadora","Destino","Pacotes e chave"];
@@ -31,6 +46,7 @@ import {companies,db,esc,connected} from './data.js';
   if($("registerForm"))$("registerForm").onsubmit=async e=>{
    e.preventDefault();
    if(busy)return;
+   loadHours();
    if(!connected)return error("Sistema indisponível. Contate a administração.");
    const key=$("code").value;
    if(!/^[!-~]{1,64}$/.test(key))return error("Informe a chave de entrega fornecida pelo morador.");
