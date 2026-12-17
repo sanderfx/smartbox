@@ -8,7 +8,7 @@ async function refresh(){all=await units();let ds=await deliveries();let today=n
 }
 $('sharedKeyForm').onsubmit=async e=>{
  e.preventDefault();const form=e.target,key=form.elements.key.value;
- if(!/^[!-~]{12,64}$/.test(key)){ $('codeResult').textContent='Use 12 a 64 caracteres ASCII sem espaços.';return; }
+ if(!/^[!-~]{1,64}$/.test(key)){ $('codeResult').textContent='Informe uma chave de até 64 caracteres ASCII, sem espaços.';return; }
  if(key!==form.elements.confirmKey.value){$('codeResult').textContent='As chaves não coincidem.';return;}
  if(!confirm('Salvar esta chave? Ela substituirá a anterior para todas as casas e desativará os códigos antigos.'))return;
  const button=form.querySelector('button');button.disabled=true;
