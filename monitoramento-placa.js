@@ -17,9 +17,9 @@ async function refreshBench(){
   showConnection(online?'Online':'Sem comunicação recente',online?'online':'offline');
   $('benchLast').textContent='Última leitura: '+t.toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});
   if(!online){clearReadings();return;}
-  $('benchDoor').textContent=d.front_open?'Aberta':'Fechada';
-  $('benchRed').textContent=d.led_red?'Aceso':'Apagado';
-  $('benchGreen').textContent=d.led_green?'Aceso':'Apagado';
+  $('benchDoor').textContent=d.front_open===null?'Não conectado':d.front_open?'Aberta':'Fechada';
+  $('benchRed').textContent=d.led_red===null?'Não conectado':d.led_red?'Aceso':'Apagado';
+  $('benchGreen').textContent=d.led_green===null?'Não conectado':d.led_green?'Aceso':'Apagado';
   $('benchRssi').textContent=d.rssi+' dBm';
  }catch{showConnection('Consulta indisponível','offline');clearReadings();$('benchLast').textContent='Não foi possível consultar a placa.';}
  finally{pending=false;}
